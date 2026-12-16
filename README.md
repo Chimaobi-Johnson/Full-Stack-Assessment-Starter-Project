@@ -1,31 +1,55 @@
-# Full-Stack Developer Assessment Starter
+# Task Management
 
-This is intentionally **scaffolding, not a completed solution**. Both tracks have 180 minutes. Choose the assigned track and implement the requirements in the candidate paper.
+## architecture, setup, API endpoints, assumptions and limitations
+## Setup
 
-## Requirements
-Node.js 20+, npm, PostgreSQL 15+ (default). Create a local database `task_assessment` and set `DATABASE_URL` in `backend/.env` from `.env.example`.
+1. Create a database named `task_assessment`.
+2. Backend:
+   cd backend
+   npm install
+   cp .env.example .env      # set DATABASE_URL and JWT_SECRET
+   npm run dev               # http://localhost:3001
+  
+3. Frontend, in a second terminal:
+   cd frontend
+   npm install
+   npm run dev               # http://127.0.0.1:3000
 
-## Run
-1. `cd backend && npm install && cp .env.example .env && npm run dev`
-2. In a second terminal: `cd frontend && npm install && npm run dev`
-3. Backend: http://localhost:3001/health; frontend: http://localhost:5173
-4. `cd backend && npm test`
+## Tests
 
-## Database
-Run `sql/00_seed.sql` against `task_assessment` after creating the database. This creates a **minimal starter table**, not the complete candidate schema. Senior candidates should extend it with Users, Tasks and TaskAudit. The SQL scripts are PostgreSQL-specific; use PostgreSQL for a consistent cohort.
 
-## Candidate work
-- Junior: JavaScript utilities, five CRUD endpoints, SQL queries, React task UI, tests, Git history.
-- Senior: aggregation utility, JWT authentication, authorization, pagination, user assignment, audit transaction, SQL joins/indexes, React dashboard, tests, Git history.
-- `backend/src/tasks.js` and `frontend/src/App.jsx` contain TODOs by design.
+cd backend
+npm test
 
-## Assessment administration
-- Distribute a fresh copy per candidate; initialize each candidate's Git repository before the session or ask candidates to initialize it.
-- Provide the candidate paper separately; never include the confidential marking guide.
-- Do not supply working answers or hidden tests to candidates.
-- Preinstall dependencies and validate DB connectivity on assessment machines.
-- No real credentials; `.env` is excluded by `.gitignore`.
+The API tests use `DATABASE_URL` but run in their own schema (`assessment_test`), which they create and drop. Development data is not touched. The database user needs permission to create schemas.
 
-## API contract (to implement)
-Junior: GET /api/tasks, GET /api/tasks/:id, POST /api/tasks, PUT /api/tasks/:id, DELETE /api/tasks/:id.
-Senior: POST /api/auth/login, GET /api/tasks?status=pending&page=1&limit=10, POST/PUT/DELETE /api/tasks, GET /api/users/:id/tasks.
+## Architecture
+
+backend/src
+  routes/         URL to controller mapping, auth middleware
+  controllers/    parse the request, send the response
+  services/       business rules, authorization, transactions
+  queries/    parameterized SQL
+  middleware/     JWT check, error handling
+frontend/src
+  src/          session, tasks and users state
+
+sql/              schema, seed
+```
+
+
+## Assumptions
+
+- JWT is required for writes only, as specified, so reads are public.
+- Tasks may be unassigned. Any logged-in user may assign a task to any user.
+- `GET /api/users` was added to fill the assignee list. It returns no emails.
+- `summarizeTasksByUser` skips unassigned tasks and counts negative hours as invalid.
+
+## Limitations
+
+- Deleting a task also deletes its audit rows.
+- Only status changes are audited, not creation or other edits.
+- The dashboard has no delete or full-edit control. Both are available through the API.
+- No token refresh or revocation, and no login rate limiting.
+- The token is kept in `sessionStorage`, which is readable by any script on the page.
+- No automated frontend tests.
