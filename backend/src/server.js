@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from 'cors';
-import { port } from './config.js';
+import { port } from './config/config.js';
 import { authRouter } from './routes/auth.js';
 import { tasksRouter } from './routes/tasks.js';
 import { usersRouter } from './routes/users.js';

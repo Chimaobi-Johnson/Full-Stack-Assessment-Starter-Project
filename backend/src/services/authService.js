@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { jwtSecret } from '../config.js';
+import { jwtSecret } from '../config/config.js';
 import { HttpError } from '../middleware/errors.js';
 import * as users from '../repositories/userRepository.js';
 
