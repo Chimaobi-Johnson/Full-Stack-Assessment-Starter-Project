@@ -1,9 +1,9 @@
 import { withTransaction } from "../db.js";
 import { HttpError } from "../middleware/errors.js";
-import * as tasks from "../repositories/taskRepository.js";
-import * as users from "../repositories/userRepository.js";
+import * as tasks from "../queries/task.js";
+import * as users from "..//queries/users.js";
 
-// Authorization rule: only a task's creator or current assignee may change or delete it.
+// Authorization rule only a task's creator or current assignee may change or delete it.
 function assertCanModify(task, userId) {
   if (!task) throw new HttpError(404, "Task not found");
   if (task.createdBy !== userId && task.assignedTo !== userId) {
@@ -14,6 +14,7 @@ function assertCanModify(task, userId) {
   }
 }
 
+// check whether user its been assigned exists.
 async function assertAssigneeExists(assignedTo, db) {
   if (assignedTo != null && !(await users.exists(assignedTo, db))) {
     throw new HttpError(400, "assignedTo does not match an existing user");
@@ -46,16 +47,21 @@ export async function createTask(fields, userId) {
   return tasks.findById(await tasks.insert(fields, userId));
 }
 
-// The task update and its audit row share one transaction: both commit or both roll back.
+// The task update and its audit row will share one transaction
+
 export function updateTask(id, changes, userId) {
+
   return withTransaction(async (db) => {
     const current = await tasks.findByIdForUpdate(id, db);
     assertCanModify(current, userId);
     await assertAssigneeExists(changes.assignedTo, db);
 
     const next = { ...current, ...changes };
+
     await tasks.update(next, db);
+
     if (next.status !== current.status) {
+
       await tasks.insertAudit(
         {
           taskId: id,
@@ -72,7 +78,10 @@ export function updateTask(id, changes, userId) {
 
 export function deleteTask(id, userId) {
   return withTransaction(async (db) => {
-    assertCanModify(await tasks.findByIdForUpdate(id, db), userId);
+
+    const result = await tasks.findByIdForUpdate(id, db);
+    assertCanModify(result, userId);
+    
     await tasks.remove(id, db);
   });
 }
